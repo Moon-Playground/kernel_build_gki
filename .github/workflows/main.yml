@@ -110,6 +110,14 @@ jobs:
             grep -n 'LOCAL_GIT_EXISTS :=\|cd /home' "$KSU_REAL/Kbuild"
             test -e "$KSU_REAL/../.git"
 
+      - name: Setup NoMount
+        run: |
+            git clone --depth=1 https://github.com/Bouteillepleine/NoMount-Suite -b main "$GITHUB_WORKSPACE/NoMount-Suite"
+            cd "$GITHUB_WORKSPACE/kernel/kernel-6.6"
+            patch -p1 --fuzz=0 < "$GITHUB_WORKSPACE/NoMount-Suite/hookless/patches/nomount_kernel_integration.patch"
+            patch -p1 --fuzz=0 < "$GITHUB_WORKSPACE/NoMount-Suite/hookless/patches/nomount_fionread_do_vfs_ioctl.patch"
+            cp "$GITHUB_WORKSPACE/NoMount-Suite/hookless/src/nomount.c" "$GITHUB_WORKSPACE/NoMount-Suite/hookless/src/nomount.h" fs/
+
       - name: Setup defconfig
         run: |
             P=kernel/kernel_device_modules-6.6
@@ -123,6 +131,7 @@ jobs:
             echo "CONFIG_MQ_IOSCHED_SSG=y" >> $F
             echo "CONFIG_MQ_IOSCHED_SSG_CGROUP=y" >> $F
             echo "CONFIG_NTSYNC=y" >> $F
+            echo "CONFIG_NOMOUNT=y" >> $F
             echo 'exports_files(["mayuri.fragment"], visibility = ["//visibility:public"])' >> $P/BUILD.bazel
             sed -i 's|--noenable_bzlmod \\|--noenable_bzlmod --defconfig_fragment=//kernel_device_modules-6.6:mayuri.fragment \\|' $P/build.sh
             grep -n "defconfig_fragment" $P/build.sh
