@@ -129,9 +129,10 @@ jobs:
 
       - name: Clean dirty flags
         run: |
-            git -C "$GITHUB_WORKSPACE/kernel/kernel-6.6/KernelSU" add --all && git -C "$GITHUB_WORKSPACE/kernel/kernel-6.6/KernelSU" commit --amend --no-edit
-            git -C "$GITHUB_WORKSPACE/kernel/kernel-6.6" add --all && git -C "$GITHUB_WORKSPACE/kernel/kernel-6.6" commit --amend --no-edit
-            git -C "$GITHUB_WORKSPACE/kernel/kernel_device_modules-6.6" add --all && git -C "$GITHUB_WORKSPACE/kernel/kernel_device_modules-6.6" commit --amend --no-edit
+            sed -i 's/echo -n -dirty/true/' "$GITHUB_WORKSPACE/kernel/build/kernel/kleaf/workspace_status_stamp.py"
+            sed -i 's/-maybe-dirty//' "$GITHUB_WORKSPACE/kernel/build/kernel/kleaf/impl/stamp.bzl"
+            sed -i "s/printf '%s' -dirty/true/" "$GITHUB_WORKSPACE/kernel/kernel-6.6/scripts/setlocalversion"
+            sed -i 's/-dirty//' "$GITHUB_WORKSPACE/kernel/kernel-6.6/KernelSU/kernel/Kbuild"
 
       - name: Build Kernel
         run: |
