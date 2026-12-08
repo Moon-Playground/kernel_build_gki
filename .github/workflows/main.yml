@@ -41,7 +41,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt update -y
-          sudo apt install rsync bc cpio flex bison aptitude aria2 git python-is-python3 tar perl wget curl lz4 ccache -y
+          sudo apt install rsync bc cpio flex bison aptitude aria2 git python-is-python3 tar perl wget curl lz4 ccache llvm -y
           sudo aptitude install libssl-dev -y
 
       - name: Setup Build Environment
@@ -141,17 +141,24 @@ jobs:
 
       - name: Prepare artifacts
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/dist/kernel"
-          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/Image.gz "$GITHUB_WORKSPACE"/dist/kernel/
-          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/*dtb* "$GITHUB_WORKSPACE"/dist/kernel/
+          mkdir -p "$GITHUB_WORKSPACE/dist/dtbs"
+          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/Image.gz "$GITHUB_WORKSPACE"/anykernel/Image.gz
+          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/*dtb* "$GITHUB_WORKSPACE"/dist/dtbs/
           git clone ${{ inputs.LIST_REPO }} -b ${{ inputs.LIST_BRANCH }} "$GITHUB_WORKSPACE"/kernels
           python sort.py $GITHUB_WORKSPACE/kernel/out/${{ inputs.DEVICE }}/dist
+          find "$GITHUB_WORKSPACE"/dist -type f -name "*.ko" -exec llvm-strip -S --strip-unneeded {} +
 
       - name: Upload kernel
         uses: actions/upload-artifact@v7
         with:
-          name: kernel
-          path: "dist/kernel"
+          name: ${{ github.run_id }}-Mayuri-kernel-gale-6.6.zip
+          path: "anykernel"
+
+      - name: Upload dtbs
+        uses: actions/upload-artifact@v7
+        with:
+          name: dtbs
+          path: "dist/dtbs"
 
       - name: Upload system_dlkm
         uses: actions/upload-artifact@v7
