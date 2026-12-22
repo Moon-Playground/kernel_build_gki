@@ -1,0 +1,24 @@
+Footer version:           1.0
+Image size:               8388608 bytes
+Original image size:      74169 bytes
+VBMeta offset:            77824
+VBMeta size:              640 bytes
+--
+Minimum libavb version:   1.0
+Header Block:             256 bytes
+Authentication Block:     0 bytes
+Auxiliary Block:          384 bytes
+Algorithm:                NONE
+Rollback Index:           0
+Flags:                    0
+Rollback Index Location:  0
+Release String:           'avbtool 1.4.0'
+Descriptors:
+    Hash descriptor:
+      Image Size:            74169 bytes
+      Hash Algorithm:        sha256
+      Partition Name:        dtbo
+      Salt:                  81f416ff6a38e6ed2d32d75417ffb944357e2513f8bab3d7c57ab33ac2d90f4a
+      Digest:                a8d621334413cbae0e9a5da5cf8b154409a21be51c3a41db1335039924f37e24
+      Flags:                 0
+    Prop: com.android.build.dtbo.fingerprint -> 'Redmi/lineage_gale/gale:17/CP2A.260605.016/e8562cd268:userdebug/release-keys'

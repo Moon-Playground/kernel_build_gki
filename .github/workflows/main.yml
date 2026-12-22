@@ -18,22 +18,21 @@ on:
         description: "Target Device"
         required: true
         default: "mgk_64_k66"
-      LIST_REPO:
-        description: "Repo contains module lists"
-        required: true
-        default: "git@github.com:halcyonlv/device_xiaomi_gale-kernels.git"
-      LIST_BRANCH:
-        description: "List repo branch"
-        required: true
-        default: "17.0"
 
 jobs:
   build_kernel:
     runs-on: ubuntu-latest
+    env:
+      MANIFEST_REPO: ${{ inputs.MANIFEST_REPO }}
+      MANIFEST_BRANCH: ${{ inputs.MANIFEST_BRANCH }}
+      DEVICE: ${{ inputs.DEVICE }}
+      TWRP_LINK: ${{ secrets.TWRP_LINK }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Free Disk Space
         uses: rokibhasansagar/slimhub_actions@main
@@ -41,8 +40,11 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt update -y
-          sudo apt install rsync bc cpio flex bison aptitude aria2 git python-is-python3 tar perl wget curl lz4 ccache llvm -y
+          sudo apt install rsync bc cpio flex bison aptitude aria2 git python-is-python3 tar perl wget curl lz4 ccache llvm gh -y
           sudo aptitude install libssl-dev -y
+
+      - name: Authenticate GitHub CLI
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | gh auth login --with-token
 
       - name: Setup Build Environment
         run: |
@@ -53,6 +55,12 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/kernel"
           git config --global user.name "wulan17"
           git config --global user.email "wulan17@wulan17.my.id"
+
+          cd "$GITHUB_WORKSPACE/repacker"
+          ./setup.sh
+
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          mkdir -p "$GITHUB_WORKSPACE/tmp"
 
       - name: Setup SSH
         env:
@@ -72,114 +80,52 @@ jobs:
           fi
 
       - name: Initialize Kernel Source
-        run: |
-          cd "$GITHUB_WORKSPACE/kernel"
-          repo init -u "${{ inputs.MANIFEST_REPO }}" -b "${{ inputs.MANIFEST_BRANCH }}" --depth=1
+        run: ./build.sh init
 
       - name: Sync Sources
-        run: |
-            cd "$GITHUB_WORKSPACE/kernel"
-            repo sync -c -j$(nproc --all) --no-clone-bundle --no-tags --optimized-fetch --force-sync --prune
+        run: ./build.sh sync
 
       - name: Apply LRNG patches
-        run: |
-            git -C kernel/kernel-6.6 apply "$GITHUB_WORKSPACE"/patches/lrng/*.patch || return 1
+        run: ./build.sh lrng
 
       - name: Apply BBRv3 patches
-        run: |
-            git -C kernel/kernel-6.6 apply "$GITHUB_WORKSPACE"/patches/bbrv3/*.patch || return 1
+        run: ./build.sh bbrv3
 
       - name: Apply SSG patches
-        run: |
-            git -C kernel/kernel-6.6 apply "$GITHUB_WORKSPACE"/patches/ssg/*.patch
+        run: ./build.sh ssg
 
       - name: Apply NTSync patches
-        run: |
-            git -C kernel/kernel-6.6 apply "$GITHUB_WORKSPACE"/patches/ntsync/*.patch
+        run: ./build.sh ntsync
 
-      - name: Setup BakaSU
-        run: |
-            cd "$GITHUB_WORKSPACE/kernel/kernel-6.6"
-            git apply "$GITHUB_WORKSPACE"/patches/bakasu/*.patch || return 1
-            curl -LSs "https://raw.githubusercontent.com/Baka-SU/BakaSU/main/kernel/setup.sh" | bash
-            KSU_REAL="$GITHUB_WORKSPACE/kernel/kernel-6.6/KernelSU/kernel"
-            sed -i 's|^LOCAL_GIT_EXISTS := .*|LOCAL_GIT_EXISTS := 1|' "$KSU_REAL/Kbuild"
-            sed -i "s|cd \$(KSU_SRC);|cd $KSU_REAL;|g" "$KSU_REAL/Kbuild"
-
-            # fail fast if the edit didn't land
-            grep -n 'LOCAL_GIT_EXISTS :=\|cd /home' "$KSU_REAL/Kbuild"
-            test -e "$KSU_REAL/../.git"
+      - name: Setup KSU Patches
+        run: ./build.sh ksu
 
       - name: Setup defconfig
-        run: |
-            P=kernel/kernel_device_modules-6.6
-            F=$P/mayuri.fragment
-            echo "CONFIG_KSU=y" > $F
-            echo "# CONFIG_KSU_TRACEPOINT_HOOK is not set" >> $F
-            echo "CONFIG_KSU_MANUAL_HOOK=y" >> $F
-            echo "CONFIG_TCP_CONG_BBR3=y" >> $F
-            echo "CONFIG_DEFAULT_BBR3=y" >> $F
-            echo 'CONFIG_DEFAULT_TCP_CONG="bbr3"' >> $F
-            echo "CONFIG_MQ_IOSCHED_SSG=y" >> $F
-            echo "CONFIG_MQ_IOSCHED_SSG_CGROUP=y" >> $F
-            echo "CONFIG_NTSYNC=y" >> $F
-            echo 'exports_files(["mayuri.fragment"], visibility = ["//visibility:public"])' >> $P/BUILD.bazel
-            sed -i 's|--noenable_bzlmod \\|--noenable_bzlmod --defconfig_fragment=//kernel_device_modules-6.6:mayuri.fragment \\|' $P/build.sh
-            grep -n "defconfig_fragment" $P/build.sh
+        run: ./build.sh defconfig
 
       - name: Clean dirty flags
-        run: |
-            sed -i 's/echo -n -dirty/true/' "$GITHUB_WORKSPACE/kernel/build/kernel/kleaf/workspace_status_stamp.py"
-            sed -i 's/-maybe-dirty//' "$GITHUB_WORKSPACE/kernel/build/kernel/kleaf/impl/stamp.bzl"
-            sed -i "s/printf '%s' -dirty/true/" "$GITHUB_WORKSPACE/kernel/kernel-6.6/scripts/setlocalversion"
-            sed -i 's/-dirty//' "$GITHUB_WORKSPACE/kernel/kernel-6.6/KernelSU/kernel/Kbuild"
+        run: ./build.sh clean_dirty
 
       - name: Build Kernel
-        run: |
-            cd "$GITHUB_WORKSPACE/kernel"
-            ./build_${{ inputs.DEVICE }}.sh
+        run: ./build.sh kernel
 
       - name: Prepare artifacts
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/dist/dtbs"
-          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/Image.gz "$GITHUB_WORKSPACE"/anykernel/Image.gz
-          cp "$GITHUB_WORKSPACE"/kernel/out/${{ inputs.DEVICE }}/dist/*dtb* "$GITHUB_WORKSPACE"/dist/dtbs/
-          git clone ${{ inputs.LIST_REPO }} -b ${{ inputs.LIST_BRANCH }} "$GITHUB_WORKSPACE"/kernels
-          python sort.py $GITHUB_WORKSPACE/kernel/out/${{ inputs.DEVICE }}/dist
-          find "$GITHUB_WORKSPACE"/dist -type f -name "*.ko" -exec llvm-strip -S --strip-unneeded {} +
+        run: ./build.sh prepare_artifacts
 
-      - name: Upload kernel
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.run_id }}-Mayuri-kernel-gale-6.6.zip
-          path: "anykernel"
+      - name: Build Anykernel
+        run: ./build.sh anykernel
 
-      - name: Upload dtbs
-        uses: actions/upload-artifact@v7
-        with:
-          name: dtbs
-          path: "dist/dtbs"
+      - name: Build DTBO
+        run: ./build.sh dtbo
 
-      - name: Upload system_dlkm
-        uses: actions/upload-artifact@v7
-        with:
-          name: system_dlkm
-          path: "dist/system_dlkm"
+      - name: Build vendor_dlkm
+        run: ./build.sh dlkm
 
-      - name: Upload vendor_dlkm
-        uses: actions/upload-artifact@v7
-        with:
-          name: vendor_dlkm
-          path: "dist/vendor_dlkm"
+      - name: Build vendor_boot
+        run: ./build.sh vboot
 
-      - name: Upload vendor_ramdisk
-        uses: actions/upload-artifact@v7
-        with:
-          name: vendor_ramdisk
-          path: "dist/vendor_ramdisk"
+      - name: Pack misc modules
+        run: ./build.sh misc_modules
 
-      - name: Upload misc_modules
-        uses: actions/upload-artifact@v7
-        with:
-          name: misc_modules
-          path: "dist/misc"
+      - name: Release to GitHub
+        run: ./build.sh release

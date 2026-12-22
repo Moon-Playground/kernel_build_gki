@@ -1,0 +1,23 @@
+####################################
+# from generate-common-build-props
+# These properties identify this partition image.
+####################################
+ro.product.vendor_dlkm.brand=Redmi
+ro.product.vendor_dlkm.device=gale
+ro.product.vendor_dlkm.manufacturer=Xiaomi
+ro.product.vendor_dlkm.model=23106RN0DA
+ro.product.vendor_dlkm.name=lineage_gale
+ro.vendor_dlkm.build.date=Sun Dec 20 00:12:51 UTC 2026
+ro.vendor_dlkm.build.date.utc=1797725571
+ro.vendor_dlkm.build.fingerprint=Redmi/gale_global/gale:15/AP3A.240905.015.A2/OS2.0.209.0.VGPMIXM:user/release-keys
+ro.vendor_dlkm.build.id=CP2A.260605.016
+ro.vendor_dlkm.build.uuid=3ugEMnktMC9nhcGFNwZWlteDSoW0D_fXmghjfnCj_i4
+ro.vendor_dlkm.build.tags=release-keys
+ro.vendor_dlkm.build.type=userdebug
+ro.vendor_dlkm.build.version.incremental=e8562cd268
+ro.vendor_dlkm.build.version.release=17
+ro.vendor_dlkm.build.version.release_or_codename=17
+ro.vendor_dlkm.build.version.sdk=37
+ro.vendor_dlkm.build.version.sdk_full=37.0
+# end of file
+
