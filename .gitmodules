@@ -1,0 +1,4 @@
+[submodule "repacker"]
+	path = repacker
+	url = https://github.com/Moon-Playground/img_repacker
+	branch = main

@@ -1,0 +1,8 @@
+*.img
+anykernel/Image.gz
+
+__pycache__/
+dist/
+kernel/
+tmp/
+work/
