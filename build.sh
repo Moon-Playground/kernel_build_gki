@@ -94,6 +94,9 @@ function do_dtbo(){
 }
 
 function do_dlkm(){
+	cp -r "$GITHUB_WORKSPACE"/configs/system_dlkm "$GITHUB_WORKSPACE"/work/system_dlkm
+	cp "$GITHUB_WORKSPACE"/tmp/system_dlkm/*.ko "$GITHUB_WORKSPACE"/work/system_dlkm/root/lib/modules/
+	./repacker/repack_dlkm.sh "$GITHUB_WORKSPACE"/dist/system_dlkm.img "$GITHUB_WORKSPACE"/work/system_dlkm
 	cp -r "$GITHUB_WORKSPACE"/configs/vendor_dlkm "$GITHUB_WORKSPACE"/work/vendor_dlkm
 	cp "$GITHUB_WORKSPACE"/tmp/vendor_dlkm/*.ko "$GITHUB_WORKSPACE"/work/vendor_dlkm/root/lib/modules/
 	./repacker/repack_dlkm.sh "$GITHUB_WORKSPACE"/dist/vendor_dlkm.img "$GITHUB_WORKSPACE"/work/vendor_dlkm

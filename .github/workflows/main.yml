@@ -118,7 +118,7 @@ jobs:
       - name: Build DTBO
         run: ./build.sh dtbo
 
-      - name: Build vendor_dlkm
+      - name: Build DLKMs
         run: ./build.sh dlkm
 
       - name: Build vendor_boot

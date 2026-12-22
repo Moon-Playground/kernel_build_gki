@@ -1,0 +1,33 @@
+Footer version:           1.0
+Image size:               11468800 bytes
+Original image size:      11202560 bytes
+VBMeta offset:            11386880
+VBMeta size:              768 bytes
+--
+Minimum libavb version:   1.0
+Header Block:             256 bytes
+Authentication Block:     0 bytes
+Auxiliary Block:          512 bytes
+Algorithm:                NONE
+Rollback Index:           0
+Flags:                    0
+Rollback Index Location:  0
+Release String:           'avbtool 1.4.0'
+Descriptors:
+    Hashtree descriptor:
+      Version of dm-verity:  1
+      Image Size:            11202560 bytes
+      Tree Offset:           11202560
+      Tree Size:             94208 bytes
+      Data Block Size:       4096 bytes
+      Hash Block Size:       4096 bytes
+      FEC num roots:         2
+      FEC offset:            11296768
+      FEC size:              90112 bytes
+      Hash Algorithm:        sha1
+      Partition Name:        system_dlkm
+      Salt:                  9b0d2078d732be42e8c8f664e8bf572554b558e042183b957f9324b5d53a9a89
+      Root Digest:           513519ad8969168ad41dc7c7f3749a9da1a5da1b
+      Flags:                 0
+    Prop: com.android.build.system_dlkm.os_version -> '17'
+    Prop: com.android.build.system_dlkm.fingerprint -> 'Redmi/lineage_gale/gale:17/CP2A.260605.016/e8562cd268:userdebug/release-keys'
