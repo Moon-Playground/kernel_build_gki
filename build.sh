@@ -65,6 +65,8 @@ function do_defconfig(){
     echo 'exports_files(["mayuri.fragment"], visibility = ["//visibility:public"])' >> $P/BUILD.bazel
     sed -i 's|--noenable_bzlmod \\|--noenable_bzlmod --defconfig_fragment=//kernel_device_modules-6.6:mayuri.fragment \\|' $P/build.sh
     grep -n "defconfig_fragment" $P/build.sh
+
+    sed -i 's|strip_modules = False,|strip_modules = True,|g' "$GITHUB_WORKSPACE"/kernel/build/bazel_mgk_rules/mgk.bzl
 }
 
 function do_clean_dirty(){
@@ -160,7 +162,6 @@ function do_release() {
 
 function do_prepare_artifacts(){
 	python "$GITHUB_WORKSPACE/sort.py" "$GITHUB_WORKSPACE/kernel/out/$DEVICE/dist"
-	find "$GITHUB_WORKSPACE/tmp" -type f -name "*.ko" -exec llvm-strip -S --strip-unneeded {} +
 }
 
 function do_help() {
